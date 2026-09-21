@@ -6,11 +6,13 @@
 # main.py
 #
 
-import sys
 import argparse
-from .constants import AlgoName 
+import sys
+
 from .AlgoFactory import AlgoFactory
 from .algorithms.Algo import Algo
+from .constants import AlgoName
+
 
 class ArgumentParserPGP(argparse.ArgumentParser):
     def error(self, message):

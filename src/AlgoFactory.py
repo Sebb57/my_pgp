@@ -10,6 +10,7 @@ from .algorithms.Algo import Algo
 from .algorithms.XOR import XOR
 from .constants import AlgoName
 
+
 class AlgoFactory:
     @staticmethod
     def create(algo: AlgoName) -> Algo:

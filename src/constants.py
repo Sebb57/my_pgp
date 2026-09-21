@@ -8,6 +8,7 @@
 
 from enum import Enum
 
+
 class AlgoName(str, Enum):
     XOR = "xor"
     AES = "aes"

@@ -8,6 +8,7 @@
 
 from .Algo import Algo
 
+
 class XOR(Algo):
     def encrypt(self, input: str, key: str) -> str:
         return f"xor encrypt: {input}, key: {key}"

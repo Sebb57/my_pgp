@@ -8,6 +8,7 @@
 
 from abc import ABC, abstractmethod
 
+
 class Algo(ABC):
     """
     Interface for all algorithms.
