@@ -8,6 +8,8 @@
 
 import sys
 import argparse
+from .constants import AlgoName 
+from .AlgoFactory import AlgoFactory
 
 class ArgumentParserPGP(argparse.ArgumentParser):
     def error(self, message):
@@ -28,7 +30,7 @@ def parse_arguments():
 
     parser.add_argument(
         "crypto_system",
-        choices=["xor", "aes", "rsa", "pgp-xor", "pgp-aes"],
+        choices=[algo.value for algo in AlgoName],
         help="Cryptographic system"
     )
 
@@ -67,7 +69,14 @@ def parse_arguments():
 
     return parser.parse_args()
 
+def main():
+    args = parse_arguments()
+
+    algo = AlgoFactory().create(args.crypto_system)
+    if args.c:
+        print(algo.encrypt("toto", "key"))
+    elif args.d:
+        print(algo.decrypt("toto", "key"))
 
 if __name__ == "__main__":
-    args = parse_arguments()
-    print(args)
+    main()
