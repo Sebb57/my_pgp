@@ -10,6 +10,7 @@ import sys
 import argparse
 from .constants import AlgoName 
 from .AlgoFactory import AlgoFactory
+from .algorithms.Algo import Algo
 
 class ArgumentParserPGP(argparse.ArgumentParser):
     def error(self, message):
@@ -72,7 +73,7 @@ def parse_arguments():
 def main():
     args = parse_arguments()
 
-    algo = AlgoFactory().create(args.crypto_system)
+    algo: Algo = AlgoFactory().create(args.crypto_system)
     if args.c:
         print(algo.encrypt("toto", "key"))
     elif args.d:
