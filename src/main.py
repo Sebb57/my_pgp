@@ -75,11 +75,15 @@ def parse_arguments():
 def main():
     args = parse_arguments()
 
+    message = sys.stdin.read()
     algo: Algo = AlgoFactory().create(args.crypto_system)
+
     if args.c:
-        print(algo.encrypt("toto", "key"))
+        result = algo.encrypt(message, args.key, args.b)
+        print(result, end="")
     elif args.d:
-        print(algo.decrypt("toto", "key"))
+        result = algo.decrypt(message, args.key, args.b)
+        print(result, end="")
 
 if __name__ == "__main__":
     main()
