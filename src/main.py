@@ -74,16 +74,30 @@ def parse_arguments():
 
 def main():
     args = parse_arguments()
-
-    message = sys.stdin.read()
     algo: Algo = AlgoFactory().create(args.crypto_system)
 
-    if args.c:
-        result = algo.encrypt(message, args.key, args.b)
+    try:
+        if args.g:
+            p, q = args.g
+            # public_key, private_key = algo.generate_keys(p, q) #TODO: make key generation
+            # print(f"public key: {public_key}")
+            # print(f"private key: {private_key}")
+            return
+
+        message = sys.stdin.read()
+        message = message[:-1] if message.endswith("\n") else message
+
+        if args.c:
+            result = algo.encrypt(message, args.key, args.b)
+        elif args.d:
+            result = algo.decrypt(message, args.key, args.b)
+        else:
+            sys.exit(84)
         print(result, end="")
-    elif args.d:
-        result = algo.decrypt(message, args.key, args.b)
-        print(result, end="")
+
+    except Exception as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(84)
 
 if __name__ == "__main__":
     main()
