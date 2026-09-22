@@ -10,14 +10,6 @@ from .Algo import Algo
 
 
 class XOR(Algo):
-<<<<<<< Updated upstream
-    def encrypt(self, input: str, key: str) -> str:
-        return f"xor encrypt: {input}, key: {key}"
-
-    def decrypt(self, input: str, key: str) -> str:
-        return f"xor decrypt: {input}, key: {key}"
-
-=======
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         key_int = self.parse_key(key)
         key_size = len(bytes.fromhex(key))
@@ -49,4 +41,3 @@ class XOR(Algo):
             if block_mode:
                 break
         return bytes(result).rstrip(b"\x00").decode()
->>>>>>> Stashed changes
