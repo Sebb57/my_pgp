@@ -6,8 +6,13 @@
 # main.py
 #
 
-import sys
 import argparse
+import sys
+
+from .AlgoFactory import AlgoFactory
+from .algorithms.Algo import Algo
+from .constants import AlgoName
+
 
 class ArgumentParserPGP(argparse.ArgumentParser):
     def error(self, message):
@@ -28,7 +33,7 @@ def parse_arguments():
 
     parser.add_argument(
         "crypto_system",
-        choices=["xor", "aes", "rsa", "pgp-xor", "pgp-aes"],
+        choices=[algo.value for algo in AlgoName],
         help="Cryptographic system"
     )
 
@@ -67,7 +72,32 @@ def parse_arguments():
 
     return parser.parse_args()
 
+def main():
+    args = parse_arguments()
+    algo: Algo = AlgoFactory().create(args.crypto_system)
+
+    try:
+        if args.g:
+            p, q = args.g
+            # public_key, private_key = algo.generate_keys(p, q) #TODO: make key generation
+            # print(f"public key: {public_key}")
+            # print(f"private key: {private_key}")
+            return
+
+        message = sys.stdin.read()
+        message = message[:-1] if message.endswith("\n") else message
+
+        if args.c:
+            result = algo.encrypt(message, args.key, args.b)
+        elif args.d:
+            result = algo.decrypt(message, args.key, args.b)
+        else:
+            sys.exit(84)
+        print(result, end="")
+
+    except Exception as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(84)
 
 if __name__ == "__main__":
-    args = parse_arguments()
-    print(args)
+    main()

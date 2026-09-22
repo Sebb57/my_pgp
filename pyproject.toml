@@ -1,0 +1,26 @@
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle (erreurs et avertissements PEP8)
+    "F",        # Pyflakes (variables non utilisées, imports inutiles, etc.)
+    "I",        # isort (tri des imports)
+    "UP",       # pyupgrade (modernisation de la syntaxe Python)
+    "B",        # flake8-bugbear (détection de bugs fréquents)
+    "ANN",      # flake8-annotations (exige le typage des fonctions et variables)
+    "RUF",      # Règles spécifiques et optimisations Ruff
+]
+
+ignore = [
+    "ANN101",
+    "ANN102",
+]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
