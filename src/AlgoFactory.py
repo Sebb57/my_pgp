@@ -6,6 +6,7 @@
 # AlgoFactory.py
 #
 
+from .algorithms.AES import AES
 from .algorithms.Algo import Algo
 from .algorithms.XOR import XOR
 from .constants import AlgoName
@@ -15,6 +16,7 @@ class AlgoFactory:
     @staticmethod
     def create(algo: AlgoName) -> Algo:
         algorithms = {
+            AlgoName.AES.value: AES,
             AlgoName.XOR.value: XOR,
         }
 
