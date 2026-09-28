@@ -27,30 +27,35 @@ _AES_SBOX = [0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0
                 0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
                 0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16]
 
-def _left_circular_bitshift(nb: int, d: int, N: int):
-    return ((nb << d) % (1 << 32)) | (nb >> (N-d))
+_RCI = [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1B, 0x36]
 
-def _right_circular_bitshift(nb: int, d: int, N: int):
-    return (nb >> d) | ((nb << (N-d)) % (1 << 32))
+def _left_circular_bitshift(nb: bytearray) -> bytearray:
+    return nb[1:] + nb[:1]
+
+def _right_circular_bitshift(nb: bytearray) -> bytearray:
+    return nb[-1:] + nb[:-1]
+
+def _xor_bytearrays(a: bytearray, b: bytearray) -> bytearray:
+    return bytearray(x^y for x, y in zip(a, b))
 
 class AES(Algo):
-    def _get_rcon(i: int):
+    def _get_rcon(self, i: int):
         if i < 1 or i > 10:
             raise ValueError("rcon's index must be between 1 and 10 included.")
-        rci = [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1B, 0x36][i-1]
-        return rci << 24
+        return bytearray([_RCI[i-1], 0, 0, 0])
 
     def _S_Box(self, b: int) -> int:
         return _AES_SBOX[b]
 
-    def _SubWorld(self, word: int):
-        return sum([self._S_Box((word >> (i*8)) & 256) << (i*8) for i in range(4)])
+    def _SubWord(self, word: bytearray):
+        return bytearray(self._S_Box(b) for b in word)
 
-    def _RotWorld(self, word: int) -> int:
-        return _right_circular_bitshift(word, 8, 32)
+    def _RotWord(self, word: bytearray) -> bytearray:
+        return _left_circular_bitshift(word)
 
-    def _get_origin_words(key: int, N: int) -> List[int]:
-        return [(key >> (i*32)) % (1 << 32) for i in range(N)][::-1]
+    def _get_origin_words(self, key: int, N: int) -> List[bytearray]:
+        key_bytes = key.to_bytes(4*N, byteorder="big")
+        return [bytearray(key_bytes[i:i+4]) for i in range(0, 4 * N, 4)]
 
     def _key_expansion(self, key: int, R: int, N: int):
         """
@@ -63,21 +68,21 @@ class AES(Algo):
         :param N: number of words. 4 for AES-128, 6 for AES-192, 8 for AES-256.
         :type N: int
         """
-        origin_words = self._get_origin_words(key, N)
-        words = list(origin_words)
+        words: List[bytearray] = self._get_origin_words(key, N)
         for i in range(N, 4 * R):
-            new_word = 0
-            if i >= N and i % N == 0:
-                new_word = words[i-N] ^ self._SubWorld(self._RotWorld(words[i-1])) ^ self._get_rcon(i/N)
-            elif i >= N and N > 6 and i % N == 4:
-                new_word = words[i-N] ^ self._SubWorld(words[i-1])
+            if i % N == 0:
+                new_word = _xor_bytearrays(_xor_bytearrays(words[i-N], self._SubWord(self._RotWord(words[i-1]))), self._get_rcon(i//N))
+            elif N > 6 and i % N == 4:
+                new_word = _xor_bytearrays(words[i-N], self._SubWord(words[i-1]))
             else:
-                new_word = words[i-N] ^ words[i-1]
+                new_word = _xor_bytearrays(words[i-N], words[i-1])
             words.append(new_word)
 
-        round_keys = [words[i] << 24 + words[i+1] << 16 + words[i+2] << 8 + words[i+3] for i in range(0, 4*R, 4)]
+        round_keys = [bytearray().join(words[i:i+4]) for i in range(0, 4 * R, 4)]
         return round_keys
 
+    def _add_round_key(self, data: bytearray, round_key: bytearray) -> bytearray:
+        return _xor_bytearrays(data, round_key)
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         key_int = self.parse_key(key)
@@ -85,11 +90,28 @@ class AES(Algo):
         data = input.encode()
         result = bytearray()
 
+        key_n_bits = len(key) * 8
+        match key_n_bits:
+            case 128:
+                R = 11
+                N = 4
+            case 192:
+                R = 13
+                N = 6
+            case 256:
+                R = 15
+                N = 8
+            case _:
+                raise ValueError("Key must be of length: 128, 192 or 256.")
+        rounds_keys = self._key_expansion(key_int, R, N)
+
         if block_mode:
             if len(data) != key_size:
                 raise ValueError("message and key must be the same size in block mode")
             block_int = int.from_bytes(data, byteorder="big")
+
             cipher_int = block_int ^ key_int
+
             result.extend(cipher_int.to_bytes(key_size, byteorder="little"))
             return result.hex()
 
