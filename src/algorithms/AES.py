@@ -27,6 +27,8 @@ _AES_SBOX = [0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0
                 0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
                 0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16]
 
+BLOCK_SIZE = 16
+
 _RCI = [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1B, 0x36]
 
 def _left_circular_bitshift(nb: bytearray) -> bytearray:
@@ -84,44 +86,84 @@ class AES(Algo):
     def _add_round_key(self, data: bytearray, round_key: bytearray) -> bytearray:
         return _xor_bytearrays(data, round_key)
 
+    def _sub_bytes(self, data: bytearray) -> bytearray:
+        return bytearray(self._S_Box(b) for b in data)
+
+    def _shift_rows(self, data: bytearray) -> bytearray:
+        return bytearray([
+            data[0], data[5], data[10], data[15],
+            data[4], data[9], data[14], data[3],
+            data[8], data[13], data[2], data[7],
+            data[12], data[1], data[6], data[11]
+        ])
+
+    def _mix_mul(self, b: int) -> int:
+        b <<= 1
+        if b & 0x100:
+            b ^= 0x11b
+
+        return b & 0xff
+
+    def _mix_columns(self, state: bytearray) -> bytearray:
+        res = bytearray(16)
+
+        for i in range(0, 16, 4):
+            a, b, c, d = state[i:i + 4]
+
+            res[i] = self._mix_mul(a) ^ (self._mix_mul(b) ^ b) ^ c ^ d
+            res[i+1] = a ^ self._mix_mul(b) ^ (self._mix_mul(c) ^ c) ^ d
+            res[i+2] = a ^ b ^ self._mix_mul(c) ^ (self._mix_mul(d) ^ d)
+            res[i+3] = (self._mix_mul(a) ^ a) ^ b ^ c ^ self._mix_mul(d)
+
+        return res
+
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         key_int = self.parse_key(key)
         key_size = len(bytes.fromhex(key))
-        data = input.encode()
-        result = bytearray()
 
-        key_n_bits = len(key) * 8
-        match key_n_bits:
-            case 128:
+        match key_size:
+            case 16:
                 R = 11
                 N = 4
-            case 192:
+            case 24:
                 R = 13
                 N = 6
-            case 256:
+            case 32:
                 R = 15
                 N = 8
             case _:
                 raise ValueError("Key must be of length: 128, 192 or 256.")
-        rounds_keys = self._key_expansion(key_int, R, N)
 
-        if block_mode:
-            if len(data) != key_size:
-                raise ValueError("message and key must be the same size in block mode")
-            block_int = int.from_bytes(data, byteorder="big")
+        round_keys = self._key_expansion(key_int, R, N)
 
-            cipher_int = block_int ^ key_int
+        data = input.encode()
+        result = bytearray()
 
-            result.extend(cipher_int.to_bytes(key_size, byteorder="little"))
-            return result.hex()
+        for i in range(0, len(data), BLOCK_SIZE):
+            block = data[i:i + BLOCK_SIZE]
 
-        for i in range(0, len(data), key_size):
-            block = data[i:i + key_size]
-            if len(block) < key_size:
-                block += b"\x00" * (key_size - len(block))
-            block_int = int.from_bytes(block, byteorder="big")
-            cipher_int = block_int ^ key_int
-            result.extend(cipher_int.to_bytes(key_size, byteorder="little"))
+            if len(block) < BLOCK_SIZE:
+                block += b"\x00" * (BLOCK_SIZE - len(block))
+
+            state = bytearray(block)
+
+            # Step 2
+            state = self._add_round_key(state, round_keys[0])
+
+            # Step 3
+            for round in range(1, R - 1):
+                state = self._sub_bytes(state)
+                state = self._shift_rows(state)
+                state = self._mix_columns(state)
+                state = self._add_round_key(state, round_keys[round])
+
+            # Step 4
+            state = self._sub_bytes(state)
+            state = self._shift_rows(state)
+            state = self._add_round_key(state, round_keys[R - 1])
+
+            result.extend(state)
+
         return result.hex()
 
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
