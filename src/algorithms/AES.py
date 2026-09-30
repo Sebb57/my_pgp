@@ -60,16 +60,15 @@ class AES(Algo):
     def _RotWord(self, word: bytearray) -> bytearray:
         return _left_circular_bitshift(word)
 
-    def _get_origin_words(self, key: int, N: int) -> List[bytearray]:
-        key_bytes = key.to_bytes(4*N, byteorder="big")
-        return [bytearray(key_bytes[i:i+4]) for i in range(0, 4 * N, 4)]
+    def _get_origin_words(self, key: bytearray, N: int) -> List[bytearray]:
+        return [bytearray(key[i:i+4]) for i in range(0, 4 * N, 4)]
 
-    def _key_expansion(self, key: int, R: int, N: int):
+    def _key_expansion(self, key: bytearray, R: int, N: int):
         """
         Key expansion creates round keys used in the AES.
 
         :param key: Key used to encrypt date
-        :type key: str
+        :type key: bytearray
         :param R: number of round keys needed. 11 for AES-128, 13 for AES-192, 15 for AES-256.
         :type R: int
         :param N: number of words. 4 for AES-128, 6 for AES-192, 8 for AES-256.
@@ -123,23 +122,23 @@ class AES(Algo):
         return res
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
-        key_int = self.parse_key(key)
-        key_size = len(bytes.fromhex(key))
+        key_bytes = bytes.fromhex(key)
+        key_size = len(bytes.fromhex(key)) * 8
 
         match key_size:
-            case 16:
+            case 128:
                 R = 11
                 N = 4
-            case 24:
+            case 192:
                 R = 13
                 N = 6
-            case 32:
+            case 256:
                 R = 15
                 N = 8
             case _:
                 raise ValueError("Key must be of length: 128, 192 or 256.")
 
-        round_keys = self._key_expansion(key_int, R, N)
+        round_keys = self._key_expansion(key_bytes, R, N)
 
         data = input.encode()
         result = bytearray()
@@ -208,16 +207,16 @@ class AES(Algo):
 
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         key_int = self.parse_key(key)
-        key_size = len(bytes.fromhex(key))
+        key_size = len(bytes.fromhex(key)) * 8
 
         match key_size:
-            case 16:
+            case 128:
                 R = 11
                 N = 4
-            case 24:
+            case 192:
                 R = 13
                 N = 6
-            case 32:
+            case 256:
                 R = 15
                 N = 8
             case _:
