@@ -27,6 +27,11 @@ _AES_SBOX = [0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0
                 0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
                 0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16]
 
+_AES_INV_SBOX = [0] * 256
+
+for i, value in enumerate(_AES_SBOX):
+    _AES_INV_SBOX[value] = i
+
 BLOCK_SIZE = 16
 
 _RCI = [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1B, 0x36]
@@ -166,23 +171,84 @@ class AES(Algo):
 
         return result.hex()
 
+
+    def _inv_sub_bytes(self, data: bytearray) -> bytearray:
+        return bytearray(_AES_INV_SBOX[b] for b in data)
+
+    def _inv_shift_rows(self, data: bytearray) -> bytearray:
+        return bytearray([
+            data[0], data[13], data[10], data[7],
+            data[4], data[1], data[14], data[11],
+            data[8], data[5], data[2], data[15],
+            data[12], data[9], data[6], data[3]
+        ])
+
+    def _inv_mix_mul(self, a: int, b: int) -> int:
+        result = 0
+        while b:
+            if b & 1:
+                result ^= a
+            a = self._mix_mul(a)
+            b >>= 1
+
+        return result
+
+    def _inv_mix_columns(self, state: bytearray) -> bytearray:
+        res = bytearray(16)
+
+        for i in range(0, 16, 4):
+            a, b, c, d = state[i:i + 4]
+
+            res[i] = self._inv_mix_mul(a, 0x0e) ^ self._inv_mix_mul(b, 0x0b) ^ self._inv_mix_mul(c, 0x0d) ^ self._inv_mix_mul(d, 0x09)
+            res[i + 1] = self._inv_mix_mul(a, 0x09) ^ self._inv_mix_mul(b, 0x0e) ^ self._inv_mix_mul(c, 0x0b) ^ self._inv_mix_mul(d, 0x0d)
+            res[i + 2] = self._inv_mix_mul(a, 0x0d) ^ self._inv_mix_mul(b, 0x09) ^ self._inv_mix_mul(c, 0x0e) ^ self._inv_mix_mul(d, 0x0b)
+            res[i + 3] = self._inv_mix_mul(a, 0x0b) ^ self._inv_mix_mul(b, 0x0d) ^ self._inv_mix_mul(c, 0x09) ^ self._inv_mix_mul(d, 0x0e)
+
+        return res
+
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
-            key_int = self.parse_key(key)
-            key_size = len(bytes.fromhex(key))
-            data = bytes.fromhex(input.rstrip("\r\n"))
-            result = bytearray()
+        key_int = self.parse_key(key)
+        key_size = len(bytes.fromhex(key))
 
-            if block_mode:
-                if len(data) != key_size:
-                    raise ValueError("Error: ciphered message and key must be the same size in block mode")
-                block_int = int.from_bytes(data, byteorder="little")
-                plain_int = block_int ^ key_int
-                result.extend(plain_int.to_bytes(key_size, byteorder="big"))
-                return bytes(result).decode()
+        match key_size:
+            case 16:
+                R = 11
+                N = 4
+            case 24:
+                R = 13
+                N = 6
+            case 32:
+                R = 15
+                N = 8
+            case _:
+                raise ValueError("Key must be of length: 128, 192 or 256.")
 
-            for i in range(0, len(data), key_size):
-                block = data[i:i + key_size]
-                block_int = int.from_bytes(block, byteorder="little")
-                plain_int = block_int ^ key_int
-                result.extend(plain_int.to_bytes(len(block), byteorder="big"))
-            return bytes(result).rstrip(b"\x00").decode()
+        round_keys = self._key_expansion(key_int, R, N)
+
+        data = bytes.fromhex(input.rstrip("\r\n"))
+        result = bytearray()
+
+        if len(data) % BLOCK_SIZE != 0:
+            raise ValueError("Message length must be a multiple of 16 bytes.")
+
+        for i in range(0, len(data), BLOCK_SIZE):
+            state = bytearray(data[i:i + BLOCK_SIZE])
+
+            # Step 2
+            state = self._add_round_key(state, round_keys[R - 1])
+
+            # Step 3
+            for round in range(R - 2, 0, -1):
+                state = self._inv_shift_rows(state)
+                state = self._inv_sub_bytes(state)
+                state = self._add_round_key(state, round_keys[round])
+                state = self._inv_mix_columns(state)
+
+            # Step 4
+            state = self._inv_shift_rows(state)
+            state = self._inv_sub_bytes(state)
+            state = self._add_round_key(state, round_keys[0])
+
+            result.extend(state)
+
+        return bytes(result).rstrip(b"\x00").decode()
