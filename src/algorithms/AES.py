@@ -19,7 +19,7 @@ _AES_SBOX = [0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0
                 0xd0, 0xef, 0xaa, 0xfb, 0x43, 0x4d, 0x33, 0x85, 0x45, 0xf9, 0x02, 0x7f, 0x50, 0x3c, 0x9f, 0xa8,
                 0x51, 0xa3, 0x40, 0x8f, 0x92, 0x9d, 0x38, 0xf5, 0xbc, 0xb6, 0xda, 0x21, 0x10, 0xff, 0xf3, 0xd2,
                 0xcd, 0x0c, 0x13, 0xec, 0x5f, 0x97, 0x44, 0x17, 0xc4, 0xa7, 0x7e, 0x3d, 0x64, 0x5d, 0x19, 0x73,
-                0x60, 0x81, 0x4f, 0xdc, 0x22, 0x2a, 0x90, 0x88, 0x46, 0xee, 0xb8, 0x14, 0xde, 0x5e, 0x0b, 0xdb,
+                0x60, 0x81, 0x4f, 0xdc, 0x22, 0x2a, 0x90, 0x88, 0x46, 0xee, 0xb8, 0x14, 0xde, 0x5e, 0x0b, 0xdb, 
                 0xe0, 0x32, 0x3a, 0x0a, 0x49, 0x06, 0x24, 0x5c, 0xc2, 0xd3, 0xac, 0x62, 0x91, 0x95, 0xe4, 0x79,
                 0xe7, 0xc8, 0x37, 0x6d, 0x8d, 0xd5, 0x4e, 0xa9, 0x6c, 0x56, 0xf4, 0xea, 0x65, 0x7a, 0xae, 0x08,
                 0xba, 0x78, 0x25, 0x2e, 0x1c, 0xa6, 0xb4, 0xc6, 0xe8, 0xdd, 0x74, 0x1f, 0x4b, 0xbd, 0x8b, 0x8a,
@@ -61,7 +61,7 @@ class AES(Algo):
         return _left_circular_bitshift(word)
 
     def _get_origin_words(self, key: bytearray, N: int) -> List[bytearray]:
-        return [bytearray(key[i:i+4]) for i in range(0, 4 * N, 4)]
+        return [bytearray(key[i:i+4][::-1]) for i in range(0, 4 * N, 4)]
 
     def _key_expansion(self, key: bytearray, R: int, N: int):
         """
@@ -87,42 +87,45 @@ class AES(Algo):
         round_keys = [bytearray().join(words[i:i+4]) for i in range(0, 4 * R, 4)]
         return round_keys
 
-    def _add_round_key(self, data: bytearray, round_key: bytearray) -> bytearray:
-        return _xor_bytearrays(data, round_key)
+    def _add_round_key(self, state: bytearray, round_key: bytearray) -> bytearray:
+        return _xor_bytearrays(state, round_key)
 
-    def _sub_bytes(self, data: bytearray) -> bytearray:
-        return bytearray(self._S_Box(b) for b in data)
+    def _sub_bytes(self, state: bytearray) -> bytearray:
+        return bytearray(self._S_Box(b) for b in state)
 
-    def _shift_rows(self, data: bytearray) -> bytearray:
+    def _shift_rows(self, state: bytearray) -> bytearray:
         return bytearray([
-            data[0], data[5], data[10], data[15],
-            data[4], data[9], data[14], data[3],
-            data[8], data[13], data[2], data[7],
-            data[12], data[1], data[6], data[11]
+            state[0], state[5], state[10], state[15],
+            state[4], state[9], state[14], state[3],
+            state[8], state[13], state[2], state[7],
+            state[12], state[1], state[6], state[11]
         ])
 
     def _mix_mul(self, b: int) -> int:
         b <<= 1
         if b & 0x100:
-            b ^= 0x11b
+            b ^= 0x1b
 
         return b & 0xff
 
     def _mix_columns(self, state: bytearray) -> bytearray:
         res = bytearray(16)
 
-        for i in range(0, 16, 4):
-            a, b, c, d = state[i:i + 4]
+        for i in range(0, 4):
+            a = state[i*4]
+            b = state[i*4 + 1]
+            c = state[i*4 + 2]
+            d = state[i*4 + 3]
 
-            res[i] = self._mix_mul(a) ^ (self._mix_mul(b) ^ b) ^ c ^ d
-            res[i+1] = a ^ self._mix_mul(b) ^ (self._mix_mul(c) ^ c) ^ d
-            res[i+2] = a ^ b ^ self._mix_mul(c) ^ (self._mix_mul(d) ^ d)
-            res[i+3] = (self._mix_mul(a) ^ a) ^ b ^ c ^ self._mix_mul(d)
+            res[i*4] = self._mix_mul(a) ^ (self._mix_mul(b) ^ b) ^ c ^ d
+            res[i*4 + 1] = a ^ self._mix_mul(b) ^ (self._mix_mul(c) ^ c) ^ d
+            res[i*4 + 2] = a ^ b ^ self._mix_mul(c) ^ (self._mix_mul(d) ^ d)
+            res[i*4 + 3] = (self._mix_mul(a) ^ a) ^ b ^ c ^ self._mix_mul(d)
 
         return res
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
-        key_bytes = bytes.fromhex(key)
+        key_bytes = bytes.fromhex(key)#[::-1]
         key_size = len(bytes.fromhex(key)) * 8
 
         match key_size:
@@ -150,6 +153,12 @@ class AES(Algo):
                 block += b"\x00" * (BLOCK_SIZE - len(block))
 
             state = bytearray(block)
+            # state = bytearray([
+            #     block[0], block[4], block[8], block[12],
+            #     block[1], block[5], block[9], block[13],
+            #     block[2], block[6], block[10], block[14],
+            #     block[3], block[7], block[11], block[15]
+            # ])
 
             # Step 2
             state = self._add_round_key(state, round_keys[0])
@@ -168,18 +177,19 @@ class AES(Algo):
 
             result.extend(state)
 
+        result = b"".join(self._get_origin_words(result, N))
         return result.hex()
 
 
-    def _inv_sub_bytes(self, data: bytearray) -> bytearray:
-        return bytearray(_AES_INV_SBOX[b] for b in data)
+    def _inv_sub_bytes(self, state: bytearray) -> bytearray:
+        return bytearray(_AES_INV_SBOX[b] for b in state)
 
-    def _inv_shift_rows(self, data: bytearray) -> bytearray:
+    def _inv_shift_rows(self, state: bytearray) -> bytearray:
         return bytearray([
-            data[0], data[13], data[10], data[7],
-            data[4], data[1], data[14], data[11],
-            data[8], data[5], data[2], data[15],
-            data[12], data[9], data[6], data[3]
+            state[0], state[13], state[10], state[7],
+            state[4], state[1], state[14], state[11],
+            state[8], state[5], state[2], state[15],
+            state[12], state[9], state[6], state[3]
         ])
 
     def _inv_mix_mul(self, a: int, b: int) -> int:
@@ -225,6 +235,7 @@ class AES(Algo):
         round_keys = self._key_expansion(key_int, R, N)
 
         data = bytes.fromhex(input.rstrip("\r\n"))
+        data = self._get_origin_words(data, N)
         result = bytearray()
 
         if len(data) % BLOCK_SIZE != 0:
