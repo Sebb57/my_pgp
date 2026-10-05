@@ -125,7 +125,7 @@ class AES(Algo):
         return res
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
-        key_bytes = bytes.fromhex(key)#[::-1]
+        key_bytes = bytes.fromhex(key)
         key_size = len(bytes.fromhex(key)) * 8
 
         match key_size:
@@ -153,12 +153,6 @@ class AES(Algo):
                 block += b"\x00" * (BLOCK_SIZE - len(block))
 
             state = bytearray(block)
-            # state = bytearray([
-            #     block[0], block[4], block[8], block[12],
-            #     block[1], block[5], block[9], block[13],
-            #     block[2], block[6], block[10], block[14],
-            #     block[3], block[7], block[11], block[15]
-            # ])
 
             # Step 2
             state = self._add_round_key(state, round_keys[0])
@@ -216,7 +210,7 @@ class AES(Algo):
         return res
 
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
-        key_int = self.parse_key(key)
+        key_bytes = bytes.fromhex(key)
         key_size = len(bytes.fromhex(key)) * 8
 
         match key_size:
@@ -232,10 +226,10 @@ class AES(Algo):
             case _:
                 raise ValueError("Key must be of length: 128, 192 or 256.")
 
-        round_keys = self._key_expansion(key_int, R, N)
+        round_keys = self._key_expansion(key_bytes, R, N)
 
         data = bytes.fromhex(input.rstrip("\r\n"))
-        data = self._get_origin_words(data, N)
+        data = b"".join(data[i:i + 4][::-1] for i in range(0, len(data), 4))
         result = bytearray()
 
         if len(data) % BLOCK_SIZE != 0:
