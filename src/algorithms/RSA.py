@@ -29,6 +29,16 @@ class RSA(Algo):
     def get_size(self, n: int) -> int:
         return (n.bit_length() + 7) // 8
 
+    def power(self, base: int, expo: int, m: int) -> int:
+        res = 1
+        base = base % m
+        while expo > 0:
+            if expo & 1:
+                res = (res * base) % m
+            base = (base * base) % m
+            expo = expo // 2
+        return res
+
     def generate_keys(self, pStr: str, qStr: str) -> tuple[str, str]:
         p_int = self.parse_key(pStr)
         q_int = self.parse_key(qStr)
@@ -49,7 +59,28 @@ class RSA(Algo):
         return (f"{pub_key}-{n_key}", f"{priv_key}-{n_key}")
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
-        return ""
+        e = self.parse_key(key.split(("-"))[0])
+        n = self.parse_key(key.split(("-"))[1])
+        key_size = len(bytes.fromhex(key.split(("-"))[0]))
+        data = input.encode()
+        result = bytearray()
+
+        if block_mode:
+            if len(data) != key_size:
+                raise ValueError("message and key must be the same size in block mode")
+            block_int = int.from_bytes(data, byteorder="little")
+            cipher_int = self.power(block_int, e, n)
+            result.extend(cipher_int.to_bytes(key_size, byteorder="little"))
+            return result.hex()
+
+        for i in range(0, len(data), key_size):
+            block = data[i:i + key_size]
+            if len(block) < key_size:
+                block += b"\x00" * (key_size - len(block))
+            block_int = int.from_bytes(block, byteorder="little")
+            cipher_int = self.power(block_int, e, n)
+            result.extend(cipher_int.to_bytes(key_size, byteorder="little"))
+        return result.hex()
 
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         return ""
