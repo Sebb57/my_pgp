@@ -12,6 +12,7 @@ import sys
 from .AlgoFactory import AlgoFactory
 from .algorithms.Algo import Algo
 from .constants import AlgoName
+from .algorithms.RSA import RSA
 
 
 class ArgumentParserPGP(argparse.ArgumentParser):
@@ -79,9 +80,9 @@ def main():
     try:
         if args.g:
             p, q = args.g
-            # public_key, private_key = algo.generate_keys(p, q) #TODO: make key generation
-            # print(f"public key: {public_key}")
-            # print(f"private key: {private_key}")
+            public_key, private_key = algo.generate_keys(p, q)
+            print(f"public key: {public_key}")
+            print(f"private key: {private_key}")
             return
 
         message = sys.stdin.read()
