@@ -83,4 +83,23 @@ class RSA(Algo):
         return result.hex()
 
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
-        return ""
+        d = self.parse_key(key.split(("-"))[0])
+        n = self.parse_key(key.split(("-"))[1])
+        key_size = len(bytes.fromhex(key.split(("-"))[0]))
+        data = bytes.fromhex(input.rstrip("\r\n"))
+        result = bytearray()
+
+        if block_mode:
+            if len(data) != key_size:
+                raise ValueError("Error: ciphered message and key must be the same size in block mode")
+            block_int = int.from_bytes(data, byteorder="little")
+            plain_int = self.power(block_int, d, n)
+            result.extend(plain_int.to_bytes(key_size, byteorder="little"))
+            return bytes(result).decode()
+
+        for i in range(0, len(data), key_size):
+            block = data[i:i + key_size]
+            block_int = int.from_bytes(block, byteorder="little")
+            plain_int = self.power(block_int, d, n)
+            result.extend(plain_int.to_bytes(len(block), byteorder="little"))
+        return bytes(result).rstrip(b"\x00").decode()
