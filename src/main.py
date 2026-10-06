@@ -12,15 +12,14 @@ import sys
 from .AlgoFactory import AlgoFactory
 from .algorithms.Algo import Algo
 from .constants import AlgoName
-from .algorithms.RSA import RSA
 
 
 class ArgumentParserPGP(argparse.ArgumentParser):
-    def error(self, message):
+    def error(self, message) -> None:
         print(f"Error: {message}", file=sys.stderr)
         sys.exit(84)
 
-    def exit(self, status=0, message=None):
+    def exit(self, status=0, message=None) -> None:
         if message:
             print(message, file=sys.stderr)
         sys.exit(84)
@@ -73,7 +72,7 @@ def parse_arguments():
 
     return parser.parse_args()
 
-def main():
+def main() -> None:
     args = parse_arguments()
     algo: Algo = AlgoFactory().create(args.crypto_system)
 

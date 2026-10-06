@@ -8,8 +8,8 @@
 
 from .algorithms.AES import AES
 from .algorithms.Algo import Algo
-from .algorithms.XOR import XOR
 from .algorithms.RSA import RSA
+from .algorithms.XOR import XOR
 from .constants import AlgoName
 
 

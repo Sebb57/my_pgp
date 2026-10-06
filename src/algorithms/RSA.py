@@ -6,8 +6,9 @@
 # RSA.py
 #
 
-from .Algo import Algo
 from math import gcd
+
+from .Algo import Algo
 
 
 class RSA(Algo):
@@ -59,8 +60,8 @@ class RSA(Algo):
         return (f"{pub_key}-{n_key}", f"{priv_key}-{n_key}")
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
-        e = self.parse_key(key.split(("-"))[0])
-        n = self.parse_key(key.split(("-"))[1])
+        e = self.parse_key(key.split("-")[0])
+        n = self.parse_key(key.split("-")[1])
         key_size = self.get_size(n)
         data = input.encode()
         result = bytearray()
@@ -83,8 +84,8 @@ class RSA(Algo):
         return result.hex()
 
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
-        d = self.parse_key(key.split(("-"))[0])
-        n = self.parse_key(key.split(("-"))[1])
+        d = self.parse_key(key.split("-")[0])
+        n = self.parse_key(key.split("-")[1])
         key_size = self.get_size(n)
         data = bytes.fromhex(input.rstrip("\r\n"))
         result = bytearray()
