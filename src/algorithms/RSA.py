@@ -61,7 +61,7 @@ class RSA(Algo):
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         e = self.parse_key(key.split(("-"))[0])
         n = self.parse_key(key.split(("-"))[1])
-        key_size = len(bytes.fromhex(key.split(("-"))[0]))
+        key_size = self.get_size(n)
         data = input.encode()
         result = bytearray()
 
@@ -85,7 +85,7 @@ class RSA(Algo):
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         d = self.parse_key(key.split(("-"))[0])
         n = self.parse_key(key.split(("-"))[1])
-        key_size = len(bytes.fromhex(key.split(("-"))[0]))
+        key_size = self.get_size(n)
         data = bytes.fromhex(input.rstrip("\r\n"))
         result = bytearray()
 
