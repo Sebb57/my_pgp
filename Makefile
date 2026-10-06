@@ -21,6 +21,9 @@ $(NAME):
 	@echo "$$WRAPPER_MAIN" > $(NAME)
 	@chmod +x $(NAME)
 
+test: $(NAME)
+	python -m pytest -v
+
 clean:
 	find . -name "__pycache__" -exec rm -rf {} +
 	find . -name "*.pyc" -delete
