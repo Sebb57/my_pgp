@@ -56,7 +56,6 @@ def parse_arguments():
     mode.add_argument(
         "-g",
         nargs=2,
-        type=int,
         metavar=("P", "Q"),
         help="Generate RSA public/private key pair from prime numbers P and Q"
     )
