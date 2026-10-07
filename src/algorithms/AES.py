@@ -145,6 +145,9 @@ class AES(Algo):
         data = input.encode()
         result = bytearray()
 
+        if block_mode and (key_size != len(data)):
+            raise ValueError("message and key must be the same size in block mode")
+
         for i in range(0, len(data), BLOCK_SIZE):
             block = data[i:i + BLOCK_SIZE]
 
