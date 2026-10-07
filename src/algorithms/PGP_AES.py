@@ -19,7 +19,7 @@ class PGP_AES(Algo):
         try:
             session_key, rsa_key = key.split(":", 1)
             bytes.fromhex(session_key)
-        except ValueError as exc:
+        except ValueError:
             raise ValueError("Key must have the format SYMMETRIC_KEY:RSA_KEY")
         if not session_key or not rsa_key:
             raise ValueError("Key must have the format SYMMETRIC_KEY:RSA_KEY")
