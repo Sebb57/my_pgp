@@ -40,6 +40,36 @@ class RSA(Algo):
             expo = expo // 2
         return res
 
+    def encrypt_bytes(self, data: bytes, key: str) -> str:
+        e_text, n_text = key.split("-", 1)
+        e = self.parse_key(e_text)
+        n = self.parse_key(n_text)
+        block_size = self.get_size(n)
+        result = bytearray()
+        for offset in range(0, len(data), block_size):
+            block = data[offset:offset + block_size].ljust(block_size, b"\x00")
+            value = int.from_bytes(block, byteorder="little")
+            if value >= n:
+                raise ValueError("RSA plaintext block must be smaller than the modulus")
+            result.extend(self.power(value, e, n).to_bytes(block_size, byteorder="little"))
+        return result.hex()
+
+    def decrypt_bytes(self, input: str, key: str) -> bytes:
+        d_text, n_text = key.split("-", 1)
+        d = self.parse_key(d_text)
+        n = self.parse_key(n_text)
+        block_size = self.get_size(n)
+        data = bytes.fromhex(input.rstrip("\r\n"))
+        if len(data) % block_size:
+            raise ValueError("RSA ciphertext length must be a multiple of the key size")
+        result = bytearray()
+        for offset in range(0, len(data), block_size):
+            block = data[offset:offset + block_size]
+            value = int.from_bytes(block, byteorder="little")
+            decrypted = self.power(value, d, n)
+            result.extend(decrypted.to_bytes(block_size, byteorder="little"))
+        return bytes(result)
+
     def generate_keys(self, pStr: str, qStr: str) -> tuple[str, str]:
         p_int = self.parse_key(pStr)
         q_int = self.parse_key(qStr)
@@ -54,7 +84,7 @@ class RSA(Algo):
                 break
         d = self.mod_inverse(e, lambda_n)
 
-        pub_key = e.to_bytes(self.get_size(n), byteorder="little").hex()
+        pub_key = e.to_bytes(self.get_size(e), byteorder="little").hex()
         priv_key = d.to_bytes(self.get_size(n), byteorder="little").hex()
         n_key = n.to_bytes(self.get_size(n), byteorder="little").hex()
         return (f"{pub_key}-{n_key}", f"{priv_key}-{n_key}")
@@ -66,21 +96,14 @@ class RSA(Algo):
         data = input.encode()
         result = bytearray()
 
-        if block_mode:
-            if len(data) != key_size:
-                raise ValueError("message and key must be the same size in block mode")
-            block_int = int.from_bytes(data, byteorder="little")
-            cipher_int = self.power(block_int, e, n)
-            result.extend(cipher_int.to_bytes(key_size, byteorder="little"))
-            return result.hex()
-
         for i in range(0, len(data), key_size):
             block = data[i:i + key_size]
             if len(block) < key_size:
                 block += b"\x00" * (key_size - len(block))
             block_int = int.from_bytes(block, byteorder="little")
             cipher_int = self.power(block_int, e, n)
-            result.extend(cipher_int.to_bytes(key_size, byteorder="little"))
+            cipher_size = key_size if i + key_size < len(data) else max(1, self.get_size(cipher_int))
+            result.extend(cipher_int.to_bytes(cipher_size, byteorder="little"))
         return result.hex()
 
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
@@ -90,17 +113,9 @@ class RSA(Algo):
         data = bytes.fromhex(input.rstrip("\r\n"))
         result = bytearray()
 
-        if block_mode:
-            if len(data) != key_size:
-                raise ValueError("Error: ciphered message and key must be the same size in block mode")
-            block_int = int.from_bytes(data, byteorder="little")
-            plain_int = self.power(block_int, d, n)
-            result.extend(plain_int.to_bytes(key_size, byteorder="little"))
-            return bytes(result).decode()
-
         for i in range(0, len(data), key_size):
             block = data[i:i + key_size]
             block_int = int.from_bytes(block, byteorder="little")
             plain_int = self.power(block_int, d, n)
-            result.extend(plain_int.to_bytes(len(block), byteorder="little"))
+            result.extend(plain_int.to_bytes(key_size, byteorder="little"))
         return bytes(result).rstrip(b"\x00").decode()
