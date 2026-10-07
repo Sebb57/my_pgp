@@ -13,5 +13,5 @@ class AlgoName(str, Enum):
     XOR = "xor"
     AES = "aes"
     RSA = "rsa"
-    PGP_XOR = "pgp_xor"
-    PGP_AES = "pgp_aes"
+    PGP_XOR = "pgp-xor"
+    PGP_AES = "pgp-aes"
