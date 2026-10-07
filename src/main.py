@@ -13,17 +13,19 @@ from .AlgoFactory import AlgoFactory
 from .algorithms.Algo import Algo
 from .constants import AlgoName
 
+ERROR = 84
+SUCCESS = 0
 
 class ArgumentParserPGP(argparse.ArgumentParser):
     def error(self, message) -> None:
         print(f"Error: {message}", file=sys.stderr)
-        sys.exit(84)
+        sys.exit(ERROR)
 
-    def exit(self, status=0, message=None) -> None:
+    def exit(self, status=SUCCESS, message=None) -> None:
         if message:
-            print(message, file=sys.stderr)
-        sys.exit(84)
-
+            stream = sys.stderr if status else sys.stdout
+            print(message, file=stream, end="")
+        sys.exit(status)
 
 def parse_arguments():
     parser = ArgumentParserPGP(
@@ -54,6 +56,7 @@ def parse_arguments():
     mode.add_argument(
         "-g",
         nargs=2,
+        type=int,
         metavar=("P", "Q"),
         help="Generate RSA public/private key pair from prime numbers P and Q"
     )
@@ -92,12 +95,12 @@ def main() -> None:
         elif args.d:
             result = algo.decrypt(message, args.key, args.b)
         else:
-            sys.exit(84)
+            sys.exit(ERROR)
         print(result, end="\n")
 
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
-        sys.exit(84)
+        sys.exit(ERROR)
 
 if __name__ == "__main__":
     main()
