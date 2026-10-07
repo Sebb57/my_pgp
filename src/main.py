@@ -15,11 +15,11 @@ from .constants import AlgoName
 
 
 class ArgumentParserPGP(argparse.ArgumentParser):
-    def error(self, message):
+    def error(self, message) -> None:
         print(f"Error: {message}", file=sys.stderr)
         sys.exit(84)
 
-    def exit(self, status=0, message=None):
+    def exit(self, status=0, message=None) -> None:
         if message:
             print(message, file=sys.stderr)
         sys.exit(84)
@@ -72,16 +72,16 @@ def parse_arguments():
 
     return parser.parse_args()
 
-def main():
+def main() -> None:
     args = parse_arguments()
     algo: Algo = AlgoFactory().create(args.crypto_system)
 
     try:
         if args.g:
             p, q = args.g
-            # public_key, private_key = algo.generate_keys(p, q) #TODO: make key generation
-            # print(f"public key: {public_key}")
-            # print(f"private key: {private_key}")
+            public_key, private_key = algo.generate_keys(p, q)
+            print(f"public key: {public_key}")
+            print(f"private key: {private_key}")
             return
 
         message = sys.stdin.read()
