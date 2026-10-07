@@ -93,7 +93,7 @@ def main() -> None:
             result = algo.decrypt(message, args.key, args.b)
         else:
             sys.exit(84)
-        print(result, end="")
+        print(result, end="\n")
 
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
