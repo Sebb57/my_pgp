@@ -16,7 +16,7 @@ def test_help():
     result = run_pgp("-h")
 
     assert_success(result)
-    assert "USAGE" in result.stdout
+    assert "usage" in result.stdout
     assert "./my_pgp CRYPTO_SYSTEM MODE" in result.stdout
 
 

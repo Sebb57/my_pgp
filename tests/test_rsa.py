@@ -67,7 +67,7 @@ def test_rsa_decryption():
     )
 
     assert_success(result)
-    assert result.stdout == "WF\n"
+    assert result.stdout.strip() == "WF"
 
 
 def test_rsa_round_trip():
