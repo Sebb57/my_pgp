@@ -25,6 +25,12 @@ class PGP_AES(Algo):
             raise ValueError("Key must have the format SYMMETRIC_KEY:RSA_KEY")
         return session_key, rsa_key
 
+    def validate_key(self, key: str) -> None:
+        session_key, rsa_key = self._split_key(key)
+
+        if not AES().validate_key(session_key) or not RSA().validate_key(rsa_key):
+            raise ValueError("Invalid key")
+
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         session_key, rsa_key = self._split_key(key)
         if len(bytes.fromhex(session_key)) not in (16, 24, 32):

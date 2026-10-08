@@ -6,10 +6,16 @@
 # XOR.py
 #
 
+from re import match
+
 from .Algo import Algo
 
 
 class XOR(Algo):
+    def validate_key(self, key: str) -> None:
+        if not match(key, r"^[0-9a-fA-F]+$"):
+            raise ValueError("Invalid key")
+
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         key_int = self.parse_key(key)
         key_size = len(bytes.fromhex(key))

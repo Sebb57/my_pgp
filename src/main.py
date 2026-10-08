@@ -94,6 +94,9 @@ def main() -> None:
             print(f"private key: {private_key}")
             return
 
+        if args.key:
+            algo.validate_key(args.key)
+
         message = sys.stdin.read()
         message = message[:-1] if message.endswith("\n") else message
 

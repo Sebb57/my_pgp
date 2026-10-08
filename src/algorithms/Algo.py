@@ -18,6 +18,11 @@ class Algo(ABC):
         return int.from_bytes(bytes.fromhex(value), byteorder="little")
 
     @abstractmethod
+    def validate_key(self, key: str) -> None:
+        """Checks if the given key is valid"""
+        pass
+
+    @abstractmethod
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         """Encrypt a message based on a key."""
         pass

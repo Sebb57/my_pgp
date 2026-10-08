@@ -6,6 +6,7 @@
 # XOR.py
 #
 
+from re import match
 
 from .Algo import Algo
 
@@ -122,6 +123,10 @@ class AES(Algo):
             res[i*4 + 3] = (self._mix_mul(a) ^ a) ^ b ^ c ^ self._mix_mul(d)
 
         return res
+
+    def validate_key(self, key: str) -> None:
+        if not match(key, r"^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{48}|[0-9a-fA-F]{64})$"):
+            raise ValueError("Key must be of length: 128, 192 or 256.")
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         key_bytes = bytes.fromhex(key)
