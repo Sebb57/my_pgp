@@ -42,12 +42,11 @@ class RSA(Algo):
         return res
 
     def validate_key(self, key: str) -> None:
-        valid = True
         key_string = key.strip().lower()
         if not match(r"^[0-9a-f]+-[0-9a-f]+$", key_string):
             raise ValueError("Invalid public key")
         hex_exp, hex_mod = key_string.split('-')
-        
+
         try:
             exponent = int(hex_exp, 16)
             modulus = int(hex_mod, 16)
