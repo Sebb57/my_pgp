@@ -24,7 +24,7 @@ class ArgumentParserPGP(argparse.ArgumentParser):
     def exit(self, status=SUCCESS, message=None) -> None:
         if message:
             stream = sys.stderr if status else sys.stdout
-            print(message, file=stream, end="")
+            print(message, file=stream, end="\n")
         sys.exit(status)
 
 def parse_arguments():
@@ -72,7 +72,15 @@ def parse_arguments():
         help="Key used to cipher/decipher MESSAGE"
     )
 
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    if args.g is not None and args.key is not None:
+        parser.error("key must not be provided when using -g")
+
+    if args.g is None and args.key is None:
+        parser.error("key is required when using -c or -d")
+
+    return args
 
 def main() -> None:
     args = parse_arguments()
