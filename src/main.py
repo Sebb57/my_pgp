@@ -13,17 +13,19 @@ from .AlgoFactory import AlgoFactory
 from .algorithms.Algo import Algo
 from .constants import AlgoName
 
+ERROR = 84
+SUCCESS = 0
 
 class ArgumentParserPGP(argparse.ArgumentParser):
     def error(self, message) -> None:
         print(f"Error: {message}", file=sys.stderr)
-        sys.exit(84)
+        sys.exit(ERROR)
 
-    def exit(self, status=0, message=None) -> None:
+    def exit(self, status=SUCCESS, message=None) -> None:
         if message:
-            print(message, file=sys.stderr)
-        sys.exit(84)
-
+            stream = sys.stderr if status else sys.stdout
+            print(message, file=stream, end="\n")
+        sys.exit(status)
 
 def parse_arguments():
     parser = ArgumentParserPGP(
@@ -70,7 +72,15 @@ def parse_arguments():
         help="Key used to cipher/decipher MESSAGE"
     )
 
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    if args.g is not None and args.key is not None:
+        parser.error("key must not be provided when using -g")
+
+    if args.g is None and args.key is None:
+        parser.error("key is required when using -c or -d")
+
+    return args
 
 def main() -> None:
     args = parse_arguments()
@@ -84,6 +94,9 @@ def main() -> None:
             print(f"private key: {private_key}")
             return
 
+        if args.key:
+            algo.validate_key(args.key)
+
         message = sys.stdin.read()
         message = message[:-1] if message.endswith("\n") else message
 
@@ -92,12 +105,12 @@ def main() -> None:
         elif args.d:
             result = algo.decrypt(message, args.key, args.b)
         else:
-            sys.exit(84)
-        print(result, end="")
+            sys.exit(ERROR)
+        print(result, end="\n")
 
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
-        sys.exit(84)
+        sys.exit(ERROR)
 
 if __name__ == "__main__":
     main()

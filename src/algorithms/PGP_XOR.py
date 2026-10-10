@@ -25,6 +25,12 @@ class PGP_XOR(Algo):
             raise ValueError("Key must have the format SYMMETRIC_KEY:RSA_KEY")
         return session_key, rsa_key
 
+    def validate_key(self, key: str) -> None:
+        session_key, rsa_key = self._split_key(key)
+
+        if not XOR().validate_key(session_key) or not RSA().validate_key(rsa_key):
+            raise ValueError("Invalid key")
+
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         session_key, rsa_key = self._split_key(key)
         encrypted_data = XOR().encrypt(input, session_key, block_mode)
