@@ -18,7 +18,6 @@ class PGP_AES(Algo):
             raise ValueError("Key must have the format SYMMETRIC_KEY:RSA_KEY")
         try:
             session_key, rsa_key = key.split(":", 1)
-            bytes.fromhex(session_key)
         except ValueError:
             raise ValueError("Key must have the format SYMMETRIC_KEY:RSA_KEY")
         if not session_key or not rsa_key:
@@ -28,7 +27,10 @@ class PGP_AES(Algo):
     def validate_key(self, key: str) -> None:
         session_key, rsa_key = self._split_key(key)
 
-        if not AES().validate_key(session_key) or not RSA().validate_key(rsa_key):
+        try:
+            AES().validate_key(session_key)
+            RSA().validate_key(rsa_key)
+        except ValueError:
             raise ValueError("Invalid key")
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:

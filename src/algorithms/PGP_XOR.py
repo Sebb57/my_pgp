@@ -28,7 +28,10 @@ class PGP_XOR(Algo):
     def validate_key(self, key: str) -> None:
         session_key, rsa_key = self._split_key(key)
 
-        if not XOR().validate_key(session_key) or not RSA().validate_key(rsa_key):
+        try:
+            XOR().validate_key(session_key)
+            RSA().validate_key(rsa_key)
+        except ValueError:
             raise ValueError("Invalid key")
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:
