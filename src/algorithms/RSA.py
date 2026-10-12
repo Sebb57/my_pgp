@@ -42,25 +42,18 @@ class RSA(Algo):
         return res
 
     def validate_key(self, key: str) -> None:
-        key_string = key.strip().lower()
-        if not match(r"^[0-9a-f]+-[0-9a-f]+$", key_string):
-            raise ValueError("Invalid public key")
-        hex_exp, hex_mod = key_string.split('-')
+        if not match(r"^[0-9a-fA-F]+-[0-9a-fA-F]+$", key):
+            raise ValueError("Invalid RSA key")
 
         try:
-            exponent = int(hex_exp, 16)
-            modulus = int(hex_mod, 16)
-        except ValueError:
-            raise ValueError("Invalid public key")
+            exp_text, mod_text = key.split("-", 1)
+            exponent = self.parse_key(exp_text)
+            modulus = self.parse_key(mod_text)
+        except (ValueError, TypeError):
+            raise ValueError("Invalid RSA key") from None
 
-        if exponent > 0 or modulus > 0:
-            return
-        if modulus & 1 or exponent & 1:
-            return
-        if isqrt(modulus) ** 2 != modulus:
-            return
-
-        raise ValueError("Invalid public key")
+        if exponent <= 0 or modulus <= 1:
+            raise ValueError("Invalid RSA key")
 
     def encrypt_bytes(self, data: bytes, key: str) -> str:
         e_text, n_text = key.split("-", 1)
