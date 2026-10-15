@@ -57,7 +57,7 @@ def parse_arguments():
         "-g",
         nargs=2,
         metavar=("P", "Q"),
-        help="Generate RSA public/private key pair from prime numbers P and Q"
+        help="Generate RSA/ELGAMAL public/private key pair from prime numbers P and Q/G"
     )
 
     parser.add_argument(
