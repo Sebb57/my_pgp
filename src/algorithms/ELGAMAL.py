@@ -6,8 +6,8 @@
 # ElGamal.py
 #
 
-from re import match
 import secrets
+from re import match
 
 from .Algo import Algo
 

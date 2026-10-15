@@ -16,8 +16,8 @@ class XOR(Algo):
         try:
             if not match(r"^[0-9a-fA-F]+$", key):
                 raise ValueError("Invalid key")
-            key_int = self.parse_key(key)
-            key_size = len(bytes.fromhex(key))
+            self.parse_key(key)
+            len(bytes.fromhex(key))
         except:
             raise ValueError("Invalid key")
 

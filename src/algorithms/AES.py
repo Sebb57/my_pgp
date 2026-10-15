@@ -126,10 +126,10 @@ class AES(Algo):
 
     def validate_key(self, key: str) -> None:
         result = match(r"^[0-9a-fA-F]+$", key)
-        key_bytes = bytes.fromhex(key)
+        bytes.fromhex(key)
         key_size = len(bytes.fromhex(key)) * 8
 
-        if not result or key_size not in (128, 192, 156):
+        if not result or key_size not in (128, 192, 256):
             raise ValueError("Key must be of length: 128, 192 or 256.")
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:

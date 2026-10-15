@@ -8,11 +8,11 @@
 
 from .algorithms.AES import AES
 from .algorithms.Algo import Algo
+from .algorithms.ELGAMAL import ElGamal
 from .algorithms.PGP_AES import PGP_AES
 from .algorithms.PGP_XOR import PGP_XOR
 from .algorithms.RSA import RSA
 from .algorithms.XOR import XOR
-from .algorithms.ELGAMAL import ElGamal
 from .constants import AlgoName
 
 

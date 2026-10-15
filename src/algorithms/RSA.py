@@ -6,7 +6,7 @@
 # RSA.py
 #
 
-from math import gcd, isqrt
+from math import gcd
 from re import match
 
 from .Algo import Algo
@@ -100,7 +100,7 @@ class RSA(Algo):
         d = self._mod_inverse(e, lambda_n)
 
         pub_key = e.to_bytes(self._get_size(e), byteorder="little").hex()
-        priv_key = d.to_bytes(self._get_size(n), byteorder="little").hex()
+        priv_key = d.to_bytes(self._get_size(d), byteorder="little").hex()
         n_key = n.to_bytes(self._get_size(n), byteorder="little").hex()
         return (f"{pub_key}-{n_key}", f"{priv_key}-{n_key}")
 
