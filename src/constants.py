@@ -15,3 +15,4 @@ class AlgoName(str, Enum):
     RSA = "rsa"
     PGP_XOR = "pgp-xor"
     PGP_AES = "pgp-aes"
+    ELGAMAL = "elgamal"
