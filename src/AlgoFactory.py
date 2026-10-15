@@ -8,6 +8,7 @@
 
 from .algorithms.AES import AES
 from .algorithms.Algo import Algo
+from .algorithms.ELGAMAL import ElGamal
 from .algorithms.PGP_AES import PGP_AES
 from .algorithms.PGP_XOR import PGP_XOR
 from .algorithms.RSA import RSA
@@ -24,6 +25,7 @@ class AlgoFactory:
             AlgoName.RSA.value: RSA,
             AlgoName.PGP_XOR.value: PGP_XOR,
             AlgoName.PGP_AES.value: PGP_AES,
+            AlgoName.ELGAMAL.value: ElGamal,
         }
 
         if algo not in algorithms:

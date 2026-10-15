@@ -8,4 +8,5 @@ Pygments==2.21.0
 pytest==9.1.1
 ruff==0.16.8
 setuptools==83.0.0
+streamlit==1.66.0
 wheel==0.47.0

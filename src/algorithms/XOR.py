@@ -13,7 +13,12 @@ from .Algo import Algo
 
 class XOR(Algo):
     def validate_key(self, key: str) -> None:
-        if not match(r"^[0-9a-fA-F]+$", key):
+        try:
+            if not match(r"^[0-9a-fA-F]+$", key):
+                raise ValueError("Invalid key")
+            self.parse_key(key)
+            len(bytes.fromhex(key))
+        except:
             raise ValueError("Invalid key")
 
     def encrypt(self, input: str, key: str, block_mode: bool = False) -> str:

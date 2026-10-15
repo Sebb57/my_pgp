@@ -30,4 +30,7 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all clean fclean re
+dashboard:
+	streamlit run dashboard.py
+
+.PHONY: all clean fclean re dashboard
