@@ -52,7 +52,7 @@ class XOR(Algo):
 
             if block_mode:
                 if len(data) != key_size:
-                    raise ValueError("Error: ciphered message and key must be the same size in block mode")
+                    raise ValueError("ciphered message and key must be the same size in block mode")
                 block_int = int.from_bytes(data, byteorder="little")
                 plain_int = block_int ^ key_int
                 result.extend(plain_int.to_bytes(key_size, byteorder="big"))

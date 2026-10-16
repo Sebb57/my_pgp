@@ -39,7 +39,12 @@ class PGP_XOR(Algo):
 
     def decrypt(self, input: str, key: str, block_mode: bool = False) -> str:
         encrypted_key, rsa_key = self._split_key(key)
-        session_key_bytes = RSA().decrypt_bytes(encrypted_key, rsa_key).rstrip(b"\x00")
+        session_key_bytes = RSA().decrypt_bytes(encrypted_key, rsa_key)
+        message = input.rstrip("\r\n")
+        if block_mode:
+            session_key_bytes = session_key_bytes[:len(bytes.fromhex(message))]
+        else:
+            session_key_bytes = session_key_bytes.rstrip(b"\x00")
         if not session_key_bytes:
             raise ValueError("Invalid encrypted XOR session key")
-        return XOR().decrypt(input.rstrip("\r\n"), session_key_bytes.hex(), block_mode)
+        return XOR().decrypt(message, session_key_bytes.hex(), block_mode)
