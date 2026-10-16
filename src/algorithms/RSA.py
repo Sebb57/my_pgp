@@ -31,6 +31,12 @@ class RSA(Algo):
     def _get_size(self, n: int) -> int:
         return (n.bit_length() + 7) // 8
 
+    def _chunk_size(self, n: int) -> int:
+        chunk_size = self._get_size(n) - 1
+        if chunk_size < 1:
+            raise ValueError("RSA modulus is too small")
+        return chunk_size
+
     def _power(self, base: int, expo: int, m: int) -> int:
         res = 1
         base = base % m
@@ -60,12 +66,10 @@ class RSA(Algo):
         e = self.parse_key(e_text)
         n = self.parse_key(n_text)
         block_size = self._get_size(n)
+        chunk_size = self._chunk_size(n)
         result = bytearray()
-        for offset in range(0, len(data), block_size):
-            block = data[offset:offset + block_size].ljust(block_size, b"\x00")
-            value = int.from_bytes(block, byteorder="little")
-            if value >= n:
-                raise ValueError("RSA plaintext block must be smaller than the modulus")
+        for offset in range(0, len(data), chunk_size):
+            value = int.from_bytes(data[offset:offset + chunk_size], byteorder="little")
             result.extend(self._power(value, e, n).to_bytes(block_size, byteorder="little"))
         return result.hex()
 
@@ -74,15 +78,14 @@ class RSA(Algo):
         d = self.parse_key(d_text)
         n = self.parse_key(n_text)
         block_size = self._get_size(n)
+        chunk_size = self._chunk_size(n)
         data = bytes.fromhex(input.rstrip("\r\n"))
-        if len(data) % block_size:
-            raise ValueError("RSA ciphertext length must be a multiple of the key size")
         result = bytearray()
         for offset in range(0, len(data), block_size):
             block = data[offset:offset + block_size]
             value = int.from_bytes(block, byteorder="little")
             decrypted = self._power(value, d, n)
-            result.extend(decrypted.to_bytes(block_size, byteorder="little"))
+            result.extend(decrypted.to_bytes(chunk_size, byteorder="little"))
         return bytes(result)
 
     def generate_keys(self, pStr: str, qStr: str) -> tuple[str, str]:
